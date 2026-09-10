@@ -9,7 +9,10 @@ spring:
     broker-url: tcp://localhost:61616
   data:
     mongodb:
-      uri: mongodb://localhost:27017/workload_db
+      host: localhost
+      port: 27017
+      database: workload_db
+      auto-index-creation: true
 
 logging:
   pattern:
