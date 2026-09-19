@@ -1,0 +1,98 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gym-crm-postgres
+    environment:
+      POSTGRES_DB: gymcrm
+      POSTGRES_USER: gymcrm
+      POSTGRES_PASSWORD: gymcrm
+    ports:
+      - "5432:5432"
+    volumes:
+      - gym_crm_pg:/var/lib/postgresql/data
+    networks:
+      - gym-crm-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gymcrm -d gymcrm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  activemq:
+    image: apache/activemq-classic:5.18.6
+    container_name: gym-crm-activemq
+    ports:
+      - "61616:61616"
+      - "8161:8161"
+    networks:
+      - gym-crm-net
+
+  main:
+    image: gym-crm-main:local
+    container_name: gym-crm-main
+    depends_on:
+      postgres:
+        condition: service_healthy
+      activemq:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_ACTIVEMQ_IN_MEMORY: "false"
+      SPRING_ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/gymcrm
+      SPRING_DATASOURCE_USERNAME: gymcrm
+      SPRING_DATASOURCE_PASSWORD: gymcrm
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_CLOUD_DISCOVERY_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: "false"
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+      EUREKA_CLIENT_FETCH_REGISTRY: "false"
+      GYMCRM_JWT_SECRET: local-development-secret-must-be-at-least-32-characters
+      GYMCRM_JWT_ISSUER: gym-crm
+    networks:
+      - gym-crm-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+  report:
+    image: gym-crm-report:local
+    container_name: gym-crm-report
+    depends_on:
+      - activemq
+    ports:
+      - "8092:8092"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_ACTIVEMQ_IN_MEMORY: "false"
+      SPRING_ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      SPRING_CLOUD_DISCOVERY_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: "false"
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+      EUREKA_CLIENT_FETCH_REGISTRY: "false"
+      GYMCRM_JWT_SECRET: local-development-secret-must-be-at-least-32-characters
+      GYMCRM_JWT_ISSUER: gym-crm
+    networks:
+      - gym-crm-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8092/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+volumes:
+  gym_crm_pg:
+
+networks:
+  gym-crm-net:
+    name: gym-crm-net
+    driver: bridge

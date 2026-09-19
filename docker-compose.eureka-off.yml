@@ -1,0 +1,7 @@
+services:
+  main:
+    environment:
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"enabled":false,"registerWithEureka":false,"fetchRegistry":false}},"spring":{"cloud":{"discovery":{"enabled":false}}}}'
+  report:
+    environment:
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"enabled":false,"registerWithEureka":false,"fetchRegistry":false}},"spring":{"cloud":{"discovery":{"enabled":false}}}}'

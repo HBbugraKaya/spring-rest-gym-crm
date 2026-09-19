@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+.agents
+**/target
+**/data
+**/logs
+**/.mvn/wrapper/maven-wrapper.jar
+docs/docker-evidence
+*.md
+!README.md
